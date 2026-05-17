@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EarthMonitor Pro - Cloud Seismic Dashboard</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      :root {
+        --bg-color: #121212;
+        --card-bg: #1e1e1e;
+        --text-main: #e0e0e0;
+        --accent-danger: #ff4d4d;
+        --accent-primary: #00bcd4;
+        --accent-personal: #e040fb;
+        --border-color: #333;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        font-family: "Roboto", sans-serif;
+      }
+
+      .main-title {
+        color: var(--accent-danger);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        text-shadow: 0 0 10px rgba(255, 77, 77, 0.5);
+      }
+
+      .control-panel {
+        background-color: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+      }
+
+      .form-control,
+      .form-select {
+        background-color: #2a2a2a;
+        border: 1px solid #444;
+        color: #fff;
+      }
+
+      .form-control::placeholder {
+        color: #fff;
+      }
+
+      .form-control:focus,
+      .form-select:focus {
+        background-color: #333;
+        border-color: var(--accent-primary);
+        color: #fff;
+        box-shadow: 0 0 5px rgba(0, 188, 212, 0.5);
+      }
+
+      .btn-neon-primary {
+        background-color: transparent;
+        border: 2px solid var(--accent-primary);
+        color: var(--accent-primary);
+        font-weight: 500;
+        transition: all 0.3s;
+      }
+      .btn-neon-primary:hover {
+        background-color: var(--accent-primary);
+        color: #000;
+        box-shadow: 0 0 15px rgba(0, 188, 212, 0.7);
+      }
+
+      .btn-neon-personal {
+        background-color: transparent;
+        border: 2px solid var(--accent-personal);
+        color: var(--accent-personal);
+        font-weight: 500;
+        transition: all 0.3s;
+      }
+      .btn-neon-personal:hover {
+        background-color: var(--accent-personal);
+        color: #fff;
+        box-shadow: 0 0 15px rgba(224, 64, 251, 0.7);
+      }
+
+      .btn-neon-danger {
+        background-color: transparent;
+        border: 2px solid var(--accent-danger);
+        color: var(--accent-danger);
+        font-weight: 500;
+        transition: all 0.3s;
+      }
+      .btn-neon-danger:hover {
+        background-color: var(--accent-danger);
+        color: #fff;
+        box-shadow: 0 0 15px rgba(255, 77, 77, 0.7);
+      }
+
+      #map {
+        height: 620px;
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        cursor: crosshair;
+      }
+
+      .details-card {
+        background-color: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        height: 100%;
+      }
+      .details-card .card-header {
+        background-color: #1a1a1a;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--accent-primary);
+        font-weight: 500;
+        letter-spacing: 1px;
+      }
+
+      .data-label {
+        color: #aaaaaa;
+        font-size: 0.85rem;
+        font-weight: 500;
+        margin-bottom: 2px;
+        text-transform: uppercase;
+      }
+      .data-value {
+        color: #ffffff;
+        font-size: 1rem;
+        margin-bottom: 15px;
+      }
+
+      .alerta-meteo-bad {
+        color: #ffeb3b;
+        font-weight: bold;
+      }
+      .alerta-meteo-good {
+        color: #4caf50;
+        font-weight: bold;
+      }
+
+      .tsunami-alert-banner {
+        background-color: rgba(220, 53, 69, 0.2);
+        color: var(--accent-danger);
+        padding: 12px;
+        border-radius: 5px;
+        border: 1px solid var(--accent-danger);
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 15px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        animation: blink 1.5s linear infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .wiki-container {
+        max-height: 160px;
+        overflow-y: auto;
+        padding: 12px;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 5px;
+        border-left: 3px solid var(--accent-primary);
+      }
+      .wiki-text {
+        font-size: 0.9rem;
+        color: #cccccc;
+        line-height: 1.5;
+      }
+
+      /* FORȚĂM TEXTUL PENTRU CHECKBOX SĂ FIE ALB ȘI CITIBIL */
+      .form-check-label {
+        color: #ffffff !important;
+        font-weight: 400;
+      }
+
+      /* Text ajutător personalizat cu contrast ridicat */
+      .text-important-info {
+        color: #ffffff !important;
+        font-weight: 500;
+        font-size: 1.05rem;
+      }
+
+      .map-legend {
+        background: rgba(30, 30, 30, 0.9);
+        padding: 10px;
+        border-radius: 5px;
+        border: 1px solid #444;
+        color: #fff;
+        font-size: 0.85rem;
+      }
+      .legend-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 4px;
+      }
+      .legend-color {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container-fluid px-4 mt-4 mb-5">
+      <h1 class="text-center main-title mb-4">
+        🌍 EarthMonitor Pro :: Hybrid Cloud Intelligence
+      </h1>
+
+      <div class="row mb-4 control-panel mx-1 align-items-center">
+        <div class="col-xl-3 col-md-6 mb-2">
+          <div class="input-group">
+            <input
+              type="text"
+              id="search-input"
+              class="form-control form-control-lg"
+              placeholder="Caută țară/regiune..."
+            />
+            <button
+              class="btn btn-neon-primary btn-lg"
+              onclick="cautaLocatie()"
+            >
+              🔍
+            </button>
+          </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-2">
+          <select
+            id="mag-filter"
+            class="form-select form-select-lg"
+            onchange="aplicaFiltru()"
+          >
+            <option value="0">Arată Toate Măsurătorile</option>
+            <option value="5">Magnitudine > 5.0 (Majore)</option>
+            <option value="6">Magnitudine > 6.0 (Periculoase)</option>
+            <option value="7">Magnitudine > 7.0 (Catastrofice)</option>
+          </select>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-2">
+          <button
+            class="btn btn-neon-personal btn-lg w-100"
+            onclick="arataFormularAdaugare()"
+          >
+            ➕ Înregistrează Stație Locală
+          </button>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-2">
+          <button
+            class="btn btn-neon-danger btn-lg w-100"
+            onclick="locatiaMea()"
+          >
+            📍 Localizează-mă pe Hartă
+          </button>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-8 col-lg-7">
+          <div id="map"></div>
+        </div>
+
+        <div class="col-xl-4 col-lg-5">
+          <div class="card shadow details-card h-100">
+            <div
+              class="card-header text-uppercase d-flex justify-content-between align-items-center"
+            >
+              <h6 class="mb-0" id="header-panou">ℹ️ INTELLIGENCE REPORT</h6>
+              <div id="status-indicator" class="badge bg-success">
+                Live Sync
+              </div>
+            </div>
+            <div class="card-body p-4" id="panou-detalii">
+              <div class="text-center mt-5 py-5">
+                <p style="font-size: 3rem">🛰️</p>
+                <p class="text-important-info">
+                  Selectează un eveniment seismic de pe hartă pentru a interoga
+                  sistemele cloud.
+                </p>
+                <p class="small text-info mt-3">
+                  💡 Sfat: Dă click direct oriunde pe hartă pentru a plasa o
+                  stație nouă!
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+      var map = L.map("map", { zoomControl: false }).setView([20, 0], 2);
+      L.control.zoom({ position: "bottomright" }).addTo(map);
+
+      L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+        {
+          attribution: "© OpenStreetMap, © CartoDB",
+          maxZoom: 20,
+        },
+      ).addTo(map);
+
+      var legend = L.control({ position: "bottomleft" });
+      legend.onAdd = function () {
+        var div = L.DomUtil.create("div", "map-legend");
+        div.innerHTML = `
+          <div class="legend-item"><div class="legend-color" style="background:#ff1744"></div><span>USGS Global (>4.5)</span></div>
+          <div class="legend-item"><div class="legend-color" style="background:#e040fb"></div><span>Stație Personală (Cloud Supabase)</span></div>
+        `;
+        return div;
+      };
+      legend.addTo(map);
+
+      let toateCutremureleUSGS = [];
+      let masuratoriPersonale = [];
+      let stratHarta = L.layerGroup().addTo(map);
+
+      map.on("click", function (e) {
+        arataFormularAdaugare(e.latlng.lat.toFixed(4), e.latlng.lng.toFixed(4));
+      });
+
+      async function incarcaToateDatele() {
+        try {
+          const [resUSGS, resPersonale] = await Promise.all([
+            fetch("/api/cutremure"),
+            fetch("/api/masuratori"),
+          ]);
+
+          toateCutremureleUSGS = (await resUSGS.json()).features || [];
+          masuratoriPersonale = (await resPersonale.json()) || [];
+
+          aplicaFiltru();
+        } catch (err) {
+          console.error("Eroare la sincronizare: ", err);
+        }
+      }
+
+      function aplicaFiltru() {
+        stratHarta.clearLayers();
+        let pragMag = parseFloat(document.getElementById("mag-filter").value);
+
+        toateCutremureleUSGS.forEach((feature) => {
+          let coords = feature.geometry.coordinates;
+          let mag = feature.properties.mag;
+          if (mag >= pragMag) {
+            let color = mag > 6 ? "#ff1744" : mag > 5 ? "#ff9100" : "#00e676";
+            let circle = L.circleMarker([coords[1], coords[0]], {
+              radius: mag * 2.5,
+              fillColor: color,
+              color: color,
+              weight: 1,
+              fillOpacity: 0.5,
+            });
+
+            circle.on("click", function (e) {
+              L.DomEvent.stopPropagation(e);
+              let dateObj = new Date(feature.properties.time);
+              let formattedDate = dateObj.toLocaleDateString("ro-RO", {
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              incarcaDetaliiSatelit(
+                coords[1],
+                coords[0],
+                feature.properties.title,
+                feature.properties.tsunami === 1,
+                mag,
+                formattedDate,
+                false,
+                null,
+              );
+            });
+            stratHarta.addLayer(circle);
+          }
+        });
+
+        masuratoriPersonale.forEach((item) => {
+          let mag = parseFloat(item.magnitudine);
+          if (mag >= pragMag) {
+            let circle = L.circleMarker([item.latitudine, item.longitudine], {
+              radius: mag * 4,
+              fillColor: "#e040fb",
+              color: "#fff",
+              weight: 1.5,
+              fillOpacity: 0.8,
+            });
+
+            circle.on("click", function (e) {
+              L.DomEvent.stopPropagation(e);
+              let dateObj = new Date(item.data_ora);
+              let formattedDate = dateObj.toLocaleDateString("ro-RO", {
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+              incarcaDetaliiSatelit(
+                item.latitudine,
+                item.longitudine,
+                item.titlu,
+                item.tsunami === 1,
+                mag,
+                formattedDate,
+                true,
+                item.id,
+              );
+            });
+            stratHarta.addLayer(circle);
+          }
+        });
+      }
+
+      async function incarcaDetaliiSatelit(
+        lat,
+        lon,
+        titlu,
+        isTsunami,
+        mag,
+        dataFormatata,
+        estePersonal,
+        idBazaDate,
+      ) {
+        document.getElementById("header-panou").innerText =
+          "ℹ️ INTELLIGENCE REPORT";
+        let panou = document.getElementById("panou-detalii");
+        panou.innerHTML = `
+            <div class="text-center mt-5 py-5">
+                <div class="spinner-border" role="status" style="width: 3rem; height: 3rem; color: #00bcd4;"></div>
+                <p class="mt-3" style="color: #00bcd4;">Interogare sisteme API... ⏳</p>
+            </div>
+        `;
+
+        const response = await fetch(`/api/detalii?lat=${lat}&lon=${lon}`);
+        const data = await response.json();
+
+        let bannerTsunami = isTsunami
+          ? "<div class='tsunami-alert-banner'>🚨 RISC MAJOR DE TSUNAMI ACTIV!</div>"
+          : "";
+        let stareMeteoClass =
+          data.vreme.temperature < 0 || data.vreme.windspeed > 50
+            ? "alerta-meteo-bad"
+            : "alerta-meteo-good";
+        let stareMeteoText =
+          data.vreme.temperature < 0 || data.vreme.windspeed > 50
+            ? "⚠️ Condiții dificile terestre."
+            : "✅ Condiții meteo acceptabile pentru operațiuni.";
+
+        let butoaneAdmin = estePersonal
+          ? `
+          <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-warning w-50 btn-sm" onclick="arataFormularEditare(${idBazaDate}, '${titlu.replace(/'/g, "\\'")}', ${mag}, ${lat}, ${lon}, ${isTsunami ? 1 : 0})">✏️ Editează</button>
+            <button class="btn btn-danger w-50 btn-sm" onclick="stergeMasuratoare(${idBazaDate})">🗑️ Șterge</button>
+          </div>
+        `
+          : "";
+
+        let etichetaOrigine = estePersonal
+          ? `<span class="badge bg-purple" style="background-color:#e040fb">STAȚIE PROPRIE (CLOUD)</span>`
+          : `<span class="badge bg-secondary">SISTEM GLOBAL USGS</span>`;
+
+        panou.innerHTML = `
+            ${bannerTsunami}
+            <div class="mb-2">${etichetaOrigine}</div>
+            <div class="row mb-3">
+                <div class="col-7">
+                    <div class="data-label">EVENIMENT</div>
+                    <div class="data-value mb-1" style="font-weight: 700; color: ${estePersonal ? "#e040fb" : "#ff1744"}; font-size:1.1rem;">${titlu}</div>
+                    <div class="data-label mt-3">🕒 DATA ȘI ORA</div>
+                    <div class="data-value" style="font-size: 0.95rem; color: #bbb;">${dataFormatata}</div>
+                </div>
+                <div class="col-5 text-end">
+                    <div class="data-label">MAGNITUDINE</div>
+                    <div class="data-value text-white display-6" style="font-weight: 700;">${mag.toFixed(1)}</div>
+                </div>
+            </div>
+            ${butoaneAdmin}
+            <hr style="border-color: #444;">
+            <div class="data-label">📍 GEOLOCALIZARE</div>
+            <div class="data-value" style="font-size:0.9rem;">${data.locatie}</div>
+            <div class="row">
+                <div class="col-6"><div class="data-label">🌡️ TEMP.</div><div class="data-value">${data.vreme.temperature}°C</div></div>
+                <div class="col-6"><div class="data-label">💨 VÂNT</div><div class="data-value">${data.vreme.windspeed} km/h</div></div>
+            </div>
+            <div class="${stareMeteoClass} mb-3" style="font-size: 0.9rem;">${stareMeteoText}</div>
+            <hr style="border-color: #444;">
+            <div class="data-label mb-2">📖 CONTEXT (Wikipedia)</div>
+            <div class="wiki-container"><div class="wiki-text">${data.wikipedia}</div></div>
+        `;
+      }
+
+      function arataFormularAdaugare(lat = "", lon = "") {
+        document.getElementById("header-panou").innerText =
+          "➕ ÎNREGISTRARE STAȚIE NOUĂ";
+        document.getElementById("panou-detalii").innerHTML = `
+          <form onsubmit="salveazaMasuratoareNoua(event)">
+            <div class="mb-3">
+              <label class="form-label text-info small fw-bold">DENUMIRE STAȚIE / TITLU</label>
+              <input type="text" id="form-titlu" class="form-control" placeholder="Ex: Stația Seismică Iași-Copou" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label text-info small fw-bold">MAGNITUDINE (0.0 - 10.0)</label>
+              <input type="number" step="0.1" id="form-mag" class="form-control" placeholder="Ex: 5.2" required>
+            </div>
+            <div class="row mb-3">
+              <div class="col-6">
+                <label class="form-label text-info small fw-bold">LATITUDINE</label>
+                <input type="number" step="0.0001" id="form-lat" class="form-control" value="${lat}" required>
+              </div>
+              <div class="col-6">
+                <label class="form-label text-info small fw-bold">LONGITUDINE</label>
+                <input type="number" step="0.0001" id="form-lon" class="form-control" value="${lon}" required>
+              </div>
+            </div>
+            <div class="mb-3 form-check">
+              <input type="checkbox" id="form-tsunami" class="form-check-input">
+              <label class="form-check-label small" for="form-tsunami">Generează alertă de Tsunami</label>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-success w-100">💾 Trimite în Cloud (POST)</button>
+              <button type="button" class="btn btn-secondary" onclick="reseteazaPanou()">X</button>
+            </div>
+            <p class="text-muted small mt-2" style="color: #bbb !important;">💡 Sfat: Poți da click oriunde pe hartă pentru a completa automat coordonatele.</p>
+          </form>
+        `;
+      }
+
+      async function salveazaMasuratoareNoua(e) {
+        e.preventDefault();
+        const payload = {
+          titlu: document.getElementById("form-titlu").value,
+          magnitudine: parseFloat(document.getElementById("form-mag").value),
+          latitudine: parseFloat(document.getElementById("form-lat").value),
+          longitudine: parseFloat(document.getElementById("form-lon").value),
+          tsunami: document.getElementById("form-tsunami").checked ? 1 : 0,
+        };
+
+        const res = await fetch("/api/masuratori", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (res.status === 201) {
+          alert("Succes! Înregistrare salvată în cloud (Status 201 Created).");
+          reseteazaPanou();
+          incarcaToateDatele();
+        } else {
+          const err = await res.json();
+          alert("Eroare la trimitere: " + err.error);
+        }
+      }
+
+      function arataFormularEditare(id, titlu, mag, lat, lon, tsunami) {
+        document.getElementById("header-panou").innerText =
+          "✏️ MODIFICARE EVENIMENT";
+        document.getElementById("panou-detalii").innerHTML = `
+          <form onsubmit="actualizeazaMasuratoare(event, ${id})">
+            <div class="mb-3">
+              <label class="form-label text-warning small fw-bold">DENUMIRE</label>
+              <input type="text" id="edit-titlu" class="form-control" value="${titlu}" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label text-warning small fw-bold">MAGNITUDINE</label>
+              <input type="number" step="0.1" id="edit-mag" class="form-control" value="${mag}" required>
+            </div>
+            <div class="row mb-3">
+              <div class="col-6">
+                <label class="form-label text-warning small fw-bold">LATITUDINE</label>
+                <input type="number" step="0.0001" id="edit-lat" class="form-control" value="${lat}" required>
+              </div>
+              <div class="col-6">
+                <label class="form-label text-warning small fw-bold">LONGITUDINE</label>
+                <input type="number" step="0.0001" id="edit-lon" class="form-control" value="${lon}" required>
+              </div>
+            </div>
+            <div class="mb-3 form-check">
+              <input type="checkbox" id="edit-tsunami" class="form-check-input" ${tsunami === 1 ? "checked" : ""}>
+              <label class="form-check-label small" for="edit-tsunami">Alertă Tsunami activă</label>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-warning w-100">💾 Salvează Schimbările (PUT)</button>
+              <button type="button" class="btn btn-secondary" onclick="reseteazaPanou()">Anulează</button>
+            </div>
+          </form>
+        `;
+      }
+
+      async function actualizeazaMasuratoare(e, id) {
+        e.preventDefault();
+        const payload = {
+          titlu: document.getElementById("edit-titlu").value,
+          magnitudine: parseFloat(document.getElementById("edit-mag").value),
+          latitudine: parseFloat(document.getElementById("edit-lat").value),
+          longitudine: parseFloat(document.getElementById("edit-lon").value),
+          tsunami: document.getElementById("edit-tsunami").checked ? 1 : 0,
+        };
+
+        const res = await fetch(`/api/masuratori/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (res.status === 200) {
+          alert(
+            "Succes! Document actualizat complet în cloud (Status 200 OK).",
+          );
+          reseteazaPanou();
+          incarcaToateDatele();
+        } else {
+          alert("Eroare la actualizare.");
+        }
+      }
+
+      async function stergeMasuratoare(id) {
+        if (
+          !confirm(
+            "Sigur dorești eliminarea definitivă a acestei înregistrări din cloud?",
+          )
+        )
+          return;
+
+        const res = await fetch(`/api/masuratori/${id}`, { method: "DELETE" });
+        if (res.status === 200) {
+          alert("Succes! Elementul a fost șters (Status 200 OK).");
+          reseteazaPanou();
+          incarcaToateDatele();
+        } else {
+          alert("Eroare la ștergere.");
+        }
+      }
+
+      function reseteazaPanou() {
+        document.getElementById("header-panou").innerText =
+          "ℹ️ INTELLIGENCE REPORT";
+        document.getElementById("panou-detalii").innerHTML = `
+          <div class="text-center mt-5 py-5">
+            <p style="font-size: 3rem">🛰️</p>
+            <p class="text-important-info">Selectează un eveniment seismic de pe hartă pentru a interoga sistemele cloud.</p>
+            <p class="small text-info mt-3">💡 Sfat: Dă click direct oriunde pe hartă pentru a plasa o stație nouă!</p>
+          </div>
+        `;
+      }
+
+      async function cautaLocatie() {
+        let query = document.getElementById("search-input").value;
+        if (!query) return;
+        let btn = document.querySelector('button[onclick="cautaLocatie()"]');
+        let initHtml = btn.innerHTML;
+        btn.innerHTML =
+          "<span class='spinner-border spinner-border-sm'></span>";
+
+        const res = await fetch(`/api/cauta/${query}`);
+        const data = await res.json();
+
+        if (data.lat && data.lon) {
+          map.flyTo([data.lat, data.lon], 6, { animate: true, duration: 1.5 });
+          L.popup()
+            .setLatLng([data.lat, data.lon])
+            .setContent(`<b style='color:#000'>${data.name}</b>`)
+            .openOn(map);
+        } else {
+          alert("Locația nu a fost găsită.");
+        }
+        btn.innerHTML = initHtml;
+      }
+
+      function locatiaMea() {
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              let lat = position.coords.latitude;
+              let lon = position.coords.longitude;
+              map.flyTo([lat, lon], 7, { animate: true });
+              L.circleMarker([lat, lon], {
+                radius: 10,
+                color: "#fff",
+                fillColor: "#00bcd4",
+                fillOpacity: 0.9,
+              })
+                .addTo(map)
+                .bindPopup("<b style='color:#000'>Locația Ta Curentă</b>")
+                .openPopup();
+            },
+            (err) => alert("Eroare geolocație: " + err.message),
+          );
+        } else {
+          alert("Browser-ul nu suportă geolocația.");
+        }
+      }
+
+      incarcaToateDatele();
+    </script>
+  </body>
+</html>
